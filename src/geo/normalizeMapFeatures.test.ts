@@ -91,12 +91,7 @@ describe('normalizeMapFeatures', () => {
       ],
     )
 
-    expect(result.buildings).toHaveLength(2)
-    expect(result.buildings[1]?.footprint).toEqual([
-      { lng: 18.01, lat: 59.01 },
-      { lng: 18.011, lat: 59.01 },
-      { lng: 18.01, lat: 59.01 },
-    ])
+    expect(result.buildings).toHaveLength(1)
     expect(result.roads).toHaveLength(2)
     expect(result.roads[1]?.path).toEqual([
       { lng: 18.01, lat: 59.01 },
@@ -190,6 +185,111 @@ describe('normalizeMapFeatures', () => {
     expect(result.buildings.map(({ height }) => height)).toEqual([6, 80, 6])
     expect(result.roads.map(({ width }) => width)).toEqual([
       12, 10, 8, 7, 6, 4, 2, 6,
+    ])
+  })
+
+  it('filters degenerate roads and removes consecutive duplicate points', () => {
+    const result = normalizeMapFeatures([], [
+      {
+        id: 'repeated',
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [18, 59],
+            [18, 59],
+          ],
+        },
+        properties: {},
+      },
+      {
+        id: 'valid',
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [18, 59],
+            [18, 59],
+            [18.002, 59.002],
+          ],
+        },
+        properties: {},
+      },
+    ])
+
+    expect(result.roads).toEqual([
+      {
+        id: 'valid',
+        path: [
+          { lng: 18, lat: 59 },
+          { lng: 18.002, lat: 59.002 },
+        ],
+        width: 6,
+      },
+    ])
+  })
+
+  it('filters zero-area footprints while preserving valid closed rings', () => {
+    const result = normalizeMapFeatures(
+      [
+        {
+          id: 'two-points',
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [18, 59],
+                [18.001, 59],
+                [18, 59],
+              ],
+            ],
+          },
+          properties: {},
+        },
+        {
+          id: 'collinear',
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [18, 59],
+                [18.001, 59.001],
+                [18.002, 59.002],
+                [18, 59],
+              ],
+            ],
+          },
+          properties: {},
+        },
+        {
+          id: 'valid',
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [18, 59],
+                [18, 59],
+                [18.001, 59],
+                [18.001, 59.001],
+                [18, 59],
+              ],
+            ],
+          },
+          properties: {},
+        },
+      ],
+      [],
+    )
+
+    expect(result.buildings).toEqual([
+      {
+        id: 'valid',
+        footprint: [
+          { lng: 18, lat: 59 },
+          { lng: 18.001, lat: 59 },
+          { lng: 18.001, lat: 59.001 },
+          { lng: 18, lat: 59 },
+        ],
+        height: 6,
+      },
     ])
   })
 })

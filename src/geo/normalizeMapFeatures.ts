@@ -39,11 +39,40 @@ function isCoordinate(value: unknown): value is [number, number] {
 function toPoints(coordinates: unknown): GeoPoint[] {
   if (!Array.isArray(coordinates)) return []
 
-  return coordinates.flatMap((coordinate) =>
-    isCoordinate(coordinate)
-      ? [{ lng: coordinate[0], lat: coordinate[1] }]
-      : [],
-  )
+  return coordinates
+    .flatMap((coordinate) =>
+      isCoordinate(coordinate)
+        ? [{ lng: coordinate[0], lat: coordinate[1] }]
+        : [],
+    )
+    .filter(
+      (point, index, points) =>
+        index === 0 ||
+        point.lng !== points[index - 1]?.lng ||
+        point.lat !== points[index - 1]?.lat,
+    )
+}
+
+function distinctPointCount(points: GeoPoint[]): number {
+  return new Set(points.map(({ lng, lat }) => `${lng},${lat}`)).size
+}
+
+function hasNonzeroArea(points: GeoPoint[]): boolean {
+  const origin = points[0]
+  if (!origin) return false
+
+  let doubledArea = 0
+  for (let index = 0; index < points.length; index += 1) {
+    const point = points[index]
+    const next = points[(index + 1) % points.length]
+    if (!point || !next) continue
+
+    doubledArea +=
+      (point.lng - origin.lng) * (next.lat - origin.lat) -
+      (next.lng - origin.lng) * (point.lat - origin.lat)
+  }
+
+  return Math.abs(doubledArea) > Number.EPSILON
 }
 
 function coordinateKey(points: GeoPoint[]): string {
@@ -109,7 +138,9 @@ export function normalizeMapFeatures(
     const parts = polygonParts(feature)
     parts.forEach((coordinates, index) => {
       const footprint = toPoints(coordinates)
-      if (footprint.length < 3) return
+      if (distinctPointCount(footprint) < 3 || !hasNonzeroArea(footprint)) {
+        return
+      }
 
       const id = partId(feature, footprint, index, parts.length)
       if (!buildingsById.has(id)) {
@@ -126,7 +157,7 @@ export function normalizeMapFeatures(
     const parts = lineParts(feature)
     parts.forEach((coordinates, index) => {
       const path = toPoints(coordinates)
-      if (path.length < 2) return
+      if (distinctPointCount(path) < 2) return
 
       const id = partId(feature, path, index, parts.length)
       if (!roadsById.has(id)) {
