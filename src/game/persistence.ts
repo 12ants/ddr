@@ -1,3 +1,4 @@
+import { MAX_MERCATOR_LATITUDE } from '../geo/coordinates'
 import type { SaveData } from './types'
 
 function freezeDefaultSave(save: SaveData): SaveData {
@@ -67,7 +68,13 @@ export function parseSave(raw: string | null): SaveData {
       if (isInRange(value.location.lng, -180, 180)) {
         save.location.lng = value.location.lng
       }
-      if (isInRange(value.location.lat, -90, 90)) {
+      if (
+        isInRange(
+          value.location.lat,
+          -MAX_MERCATOR_LATITUDE,
+          MAX_MERCATOR_LATITUDE,
+        )
+      ) {
         save.location.lat = value.location.lat
       }
     }

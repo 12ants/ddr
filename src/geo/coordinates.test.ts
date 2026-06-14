@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { geoToLocal, localToGeo } from './coordinates'
+import {
+  MAX_MERCATOR_LATITUDE,
+  geoToLocal,
+  localToGeo,
+} from './coordinates'
 
 describe('coordinate conversion', () => {
   it('maps the origin to local zero', () => {
@@ -20,6 +24,31 @@ describe('coordinate conversion', () => {
     expect(east.z).toBe(-0)
     expect(north.x).toBe(0)
     expect(north.z).toBeCloseTo(-111.32, 1)
+  })
+
+  it('rejects origins outside the supported Web Mercator latitude range', () => {
+    const pole = { lng: 0, lat: 90 }
+
+    expect(() => geoToLocal({ lng: 1, lat: 80 }, pole)).toThrow(RangeError)
+    expect(() => localToGeo({ x: 1, z: 0 }, pole)).toThrow(RangeError)
+  })
+
+  it('rejects origins outside the geographic longitude range', () => {
+    expect(() =>
+      geoToLocal({ lng: 1, lat: 0 }, { lng: 181, lat: 0 }),
+    ).toThrow(RangeError)
+  })
+
+  it('supports origins at the Web Mercator latitude boundary', () => {
+    const origin = { lng: 0, lat: MAX_MERCATOR_LATITUDE }
+
+    const result = localToGeo(
+      geoToLocal({ lng: 0.001, lat: origin.lat }, origin),
+      origin,
+    )
+
+    expect(result.lng).toBeCloseTo(0.001, 7)
+    expect(result.lat).toBe(origin.lat)
   })
 
   it('round trips Stockholm coordinates to seven decimal places', () => {

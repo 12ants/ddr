@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { MAX_MERCATOR_LATITUDE } from '../geo/coordinates'
 import { DEFAULT_SAVE, parseSave, serializeSave } from './persistence'
 import { SAVE_STORAGE_KEY, useGameStore } from './store'
 
@@ -78,7 +79,7 @@ describe('persistence', () => {
         ...DEFAULT_SAVE,
         money: 0,
         upgrades: { speed: 0, grip: 0, durability: 0 },
-        location: { lng: -180, lat: -90 },
+        location: { lng: -180, lat: -MAX_MERCATOR_LATITUDE },
         settings: { quality: 'low', volume: 0 },
       }),
     )
@@ -86,17 +87,23 @@ describe('persistence', () => {
       JSON.stringify({
         ...DEFAULT_SAVE,
         upgrades: { speed: 5, grip: 5, durability: 5 },
-        location: { lng: 180, lat: 90 },
+        location: { lng: 180, lat: MAX_MERCATOR_LATITUDE },
         settings: { quality: 'high', volume: 1 },
       }),
     )
 
     expect(minimums.money).toBe(0)
     expect(minimums.upgrades).toEqual({ speed: 0, grip: 0, durability: 0 })
-    expect(minimums.location).toEqual({ lng: -180, lat: -90 })
+    expect(minimums.location).toEqual({
+      lng: -180,
+      lat: -MAX_MERCATOR_LATITUDE,
+    })
     expect(minimums.settings).toEqual({ quality: 'low', volume: 0 })
     expect(maximums.upgrades).toEqual({ speed: 5, grip: 5, durability: 5 })
-    expect(maximums.location).toEqual({ lng: 180, lat: 90 })
+    expect(maximums.location).toEqual({
+      lng: 180,
+      lat: MAX_MERCATOR_LATITUDE,
+    })
     expect(maximums.settings).toEqual({ quality: 'high', volume: 1 })
   })
 
@@ -121,6 +128,30 @@ describe('persistence', () => {
     expect(save.settings).toEqual({
       quality: 'low',
       volume: DEFAULT_SAVE.settings.volume,
+    })
+  })
+
+  it('defaults pole latitudes while preserving a valid longitude', () => {
+    const northPole = parseSave(
+      JSON.stringify({
+        ...DEFAULT_SAVE,
+        location: { lng: 45, lat: 90 },
+      }),
+    )
+    const southPole = parseSave(
+      JSON.stringify({
+        ...DEFAULT_SAVE,
+        location: { lng: -45, lat: -90 },
+      }),
+    )
+
+    expect(northPole.location).toEqual({
+      lng: 45,
+      lat: DEFAULT_SAVE.location.lat,
+    })
+    expect(southPole.location).toEqual({
+      lng: -45,
+      lat: DEFAULT_SAVE.location.lat,
     })
   })
 
