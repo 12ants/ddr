@@ -211,8 +211,27 @@ describe('persistence', () => {
     })
     const origin = { lng: 18.1, lat: 59.4 }
     const location = { lng: 18.2, lat: 59.5 }
-    const roads = ['road']
-    const buildings = ['building']
+    const roads = [
+      {
+        id: 'road',
+        path: [
+          { lng: 18.1, lat: 59.4 },
+          { lng: 18.2, lat: 59.5 },
+        ],
+        width: 6,
+      },
+    ]
+    const buildings = [
+      {
+        id: 'building',
+        footprint: [
+          { lng: 18.1, lat: 59.4 },
+          { lng: 18.2, lat: 59.4 },
+          { lng: 18.1, lat: 59.4 },
+        ],
+        height: 12,
+      },
+    ]
     const upgrades = { speed: 1, grip: 2, durability: 3 }
     const completedMissionIds = ['mission-1']
     const settings = { quality: 'low' as const, volume: 0.4 }
@@ -227,8 +246,8 @@ describe('persistence', () => {
 
     origin.lng = 0
     location.lat = 0
-    roads.push('mutated-road')
-    buildings.push('mutated-building')
+    roads[0].path[0].lng = 0
+    buildings[0].footprint[0].lat = 0
     upgrades.speed = 5
     completedMissionIds.push('mission-2')
     settings.volume = 1
@@ -236,7 +255,29 @@ describe('persistence', () => {
     expect(useGameStore.getState()).toMatchObject({
       origin: { lng: 18.1, lat: 59.4 },
       location: { lng: 18.2, lat: 59.5 },
-      worldFeatures: { roads: ['road'], buildings: ['building'] },
+      worldFeatures: {
+        roads: [
+          {
+            id: 'road',
+            path: [
+              { lng: 18.1, lat: 59.4 },
+              { lng: 18.2, lat: 59.5 },
+            ],
+            width: 6,
+          },
+        ],
+        buildings: [
+          {
+            id: 'building',
+            footprint: [
+              { lng: 18.1, lat: 59.4 },
+              { lng: 18.2, lat: 59.4 },
+              { lng: 18.1, lat: 59.4 },
+            ],
+            height: 12,
+          },
+        ],
+      },
       upgrades: { speed: 1, grip: 2, durability: 3 },
       completedMissionIds: ['mission-1'],
       settings: { quality: 'low', volume: 0.4 },

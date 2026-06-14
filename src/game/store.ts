@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
 import type { GeoPoint } from '../geo/coordinates'
+import type { WorldFeatures } from '../geo/features'
 import { DEFAULT_SAVE, serializeSave } from './persistence'
 import type { PlayerMode, SaveData, UpgradeLevels } from './types'
 
@@ -8,11 +9,6 @@ export const SAVE_STORAGE_KEY = 'stockholm-drive-save'
 
 export type ConnectionStatus = 'connecting' | 'online' | 'offline'
 export type PanelKey = 'missions' | 'garage' | 'settings' | 'globe'
-
-export type WorldFeatures = {
-  roads: unknown[]
-  buildings: unknown[]
-}
 
 export type PanelVisibility = Record<PanelKey, boolean>
 
@@ -110,8 +106,14 @@ export const useGameStore = create<GameState>()((set, get) => ({
   setWorldFeatures: (worldFeatures) =>
     set({
       worldFeatures: {
-        roads: [...worldFeatures.roads],
-        buildings: [...worldFeatures.buildings],
+        roads: worldFeatures.roads.map((road) => ({
+          ...road,
+          path: road.path.map((point) => ({ ...point })),
+        })),
+        buildings: worldFeatures.buildings.map((building) => ({
+          ...building,
+          footprint: building.footprint.map((point) => ({ ...point })),
+        })),
       },
     }),
   setSpeed: (speed) => set({ speed }),
