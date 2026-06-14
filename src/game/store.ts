@@ -5,6 +5,10 @@ import type { WorldFeatures } from '../geo/features'
 import { DEFAULT_SAVE, parseSave, serializeSave } from './persistence'
 import { purchaseUpgrade as calculatePurchase } from './economy'
 import {
+  isValidDestination,
+  type Destination,
+} from './destinations'
+import {
   advanceMission,
   createMission,
   type Mission,
@@ -49,6 +53,7 @@ export type GameState = ProgressState & {
   panels: PanelVisibility
   explorationOnly: boolean
   activeMission: Mission | null
+  travelRevision: number
   setOrigin: (origin: GeoPoint) => void
   setLocation: (location: GeoPoint) => void
   setMode: (mode: PlayerMode) => void
@@ -70,6 +75,7 @@ export type GameState = ProgressState & {
   hydrateProgress: () => void
   purchaseUpgrade: (key: UpgradeKey) => boolean
   repairVehicle: () => boolean
+  fastTravel: (destination: Destination) => boolean
   setMoney: (money: number) => void
   setUpgrades: (upgrades: UpgradeLevels) => void
   setCompletedMissionIds: (completedMissionIds: string[]) => void
@@ -128,6 +134,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
   explorationOnly: false,
   activeMission: null,
+  travelRevision: 0,
   setOrigin: (origin) => set({ origin: { ...origin } }),
   setLocation: (location) => {
     set({ location: { ...location } })
@@ -237,6 +244,25 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const maxDurability = getVehicleStats(state.upgrades).maxDurability
     if (state.money < 100 || state.durability >= maxDurability) return false
     set({ money: state.money - 100, durability: maxDurability })
+    persistProgress(get())
+    return true
+  },
+  fastTravel: (destination) => {
+    if (!isValidDestination(destination.location)) return false
+    const location = { ...destination.location }
+    set((state) => ({
+      origin: location,
+      location,
+      mode: 'driving',
+      interiorKind: null,
+      returnPosition: null,
+      activeMission: null,
+      explorationOnly: destination.id !== 'stockholm',
+      prompt: null,
+      speed: 0,
+      panels: { ...state.panels, globe: false, garage: false, missions: false },
+      travelRevision: state.travelRevision + 1,
+    }))
     persistProgress(get())
     return true
   },

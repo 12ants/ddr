@@ -4,6 +4,7 @@ import MapLibreWorld from './map/MapLibreWorld'
 import GameScene from './scene/GameScene'
 import { useGameStore } from './game/store'
 import GaragePanel from './ui/GaragePanel'
+import GlobePanel from './ui/GlobePanel'
 import Hud from './ui/Hud'
 import MissionPanel from './ui/MissionPanel'
 import SettingsPanel from './ui/SettingsPanel'
@@ -23,6 +24,7 @@ export default function App() {
       <MissionPanel />
       <GaragePanel />
       <SettingsPanel />
+      <GlobePanel />
     </main>
   )
 }

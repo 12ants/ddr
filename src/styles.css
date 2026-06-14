@@ -153,6 +153,23 @@ button:disabled {
   justify-self: end;
 }
 
+.panel--globe {
+  width: min(42rem, calc(100vw - 2rem));
+}
+
+.globe-map {
+  min-height: 16rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: #162a38;
+}
+
+.destination-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .panel label,
 .upgrade,
 .upgrade > div {
