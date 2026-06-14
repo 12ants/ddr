@@ -1,7 +1,14 @@
-import type { GeoPoint } from '../geo/coordinates'
-import type { SaveData, UpgradeLevels } from './types'
+import type { SaveData } from './types'
 
-export const DEFAULT_SAVE: SaveData = {
+function freezeDefaultSave(save: SaveData): SaveData {
+  Object.freeze(save.upgrades)
+  Object.freeze(save.location)
+  Object.freeze(save.completedMissionIds)
+  Object.freeze(save.settings)
+  return Object.freeze(save)
+}
+
+export const DEFAULT_SAVE: SaveData = freezeDefaultSave({
   version: 1,
   money: 500,
   upgrades: { speed: 0, grip: 0, durability: 0 },
@@ -9,7 +16,7 @@ export const DEFAULT_SAVE: SaveData = {
   completedMissionIds: [],
   selectedVehicle: 'compact',
   settings: { quality: 'auto', volume: 0.7 },
-}
+})
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -19,21 +26,12 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
-function isGeoPoint(value: unknown): value is GeoPoint {
-  return (
-    isRecord(value) &&
-    isFiniteNumber(value.lng) &&
-    isFiniteNumber(value.lat)
-  )
+function isInRange(value: unknown, minimum: number, maximum: number): value is number {
+  return isFiniteNumber(value) && value >= minimum && value <= maximum
 }
 
-function isUpgradeLevels(value: unknown): value is UpgradeLevels {
-  return (
-    isRecord(value) &&
-    isFiniteNumber(value.speed) &&
-    isFiniteNumber(value.grip) &&
-    isFiniteNumber(value.durability)
-  )
+function isUpgradeLevel(value: unknown): value is number {
+  return Number.isInteger(value) && isInRange(value, 0, 5)
 }
 
 function cloneDefaultSave(): SaveData {
@@ -53,9 +51,26 @@ export function parseSave(raw: string | null): SaveData {
 
     const save = cloneDefaultSave()
 
-    if (isFiniteNumber(value.money)) save.money = value.money
-    if (isUpgradeLevels(value.upgrades)) save.upgrades = { ...value.upgrades }
-    if (isGeoPoint(value.location)) save.location = { ...value.location }
+    if (isInRange(value.money, 0, Number.MAX_VALUE)) save.money = value.money
+    if (isRecord(value.upgrades)) {
+      if (isUpgradeLevel(value.upgrades.speed)) {
+        save.upgrades.speed = value.upgrades.speed
+      }
+      if (isUpgradeLevel(value.upgrades.grip)) {
+        save.upgrades.grip = value.upgrades.grip
+      }
+      if (isUpgradeLevel(value.upgrades.durability)) {
+        save.upgrades.durability = value.upgrades.durability
+      }
+    }
+    if (isRecord(value.location)) {
+      if (isInRange(value.location.lng, -180, 180)) {
+        save.location.lng = value.location.lng
+      }
+      if (isInRange(value.location.lat, -90, 90)) {
+        save.location.lat = value.location.lat
+      }
+    }
     if (
       Array.isArray(value.completedMissionIds) &&
       value.completedMissionIds.every(
@@ -65,16 +80,16 @@ export function parseSave(raw: string | null): SaveData {
       save.completedMissionIds = [...value.completedMissionIds]
     }
     if (value.selectedVehicle === 'compact') save.selectedVehicle = 'compact'
-    if (
-      isRecord(value.settings) &&
-      (value.settings.quality === 'auto' ||
+    if (isRecord(value.settings)) {
+      if (
+        value.settings.quality === 'auto' ||
         value.settings.quality === 'low' ||
-        value.settings.quality === 'high') &&
-      isFiniteNumber(value.settings.volume)
-    ) {
-      save.settings = {
-        quality: value.settings.quality,
-        volume: value.settings.volume,
+        value.settings.quality === 'high'
+      ) {
+        save.settings.quality = value.settings.quality
+      }
+      if (isInRange(value.settings.volume, 0, 1)) {
+        save.settings.volume = value.settings.volume
       }
     }
 

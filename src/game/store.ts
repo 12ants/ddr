@@ -101,13 +101,19 @@ export const useGameStore = create<GameState>()((set, get) => ({
     globe: false,
   },
   explorationOnly: false,
-  setOrigin: (origin) => set({ origin }),
+  setOrigin: (origin) => set({ origin: { ...origin } }),
   setLocation: (location) => {
-    set({ location })
+    set({ location: { ...location } })
     persistProgress(get())
   },
   setMode: (mode) => set({ mode }),
-  setWorldFeatures: (worldFeatures) => set({ worldFeatures }),
+  setWorldFeatures: (worldFeatures) =>
+    set({
+      worldFeatures: {
+        roads: [...worldFeatures.roads],
+        buildings: [...worldFeatures.buildings],
+      },
+    }),
   setSpeed: (speed) => set({ speed }),
   setDurability: (durability) => set({ durability }),
   setPrompt: (prompt) => set({ prompt }),
@@ -122,11 +128,11 @@ export const useGameStore = create<GameState>()((set, get) => ({
     persistProgress(get())
   },
   setUpgrades: (upgrades) => {
-    set({ upgrades })
+    set({ upgrades: { ...upgrades } })
     persistProgress(get())
   },
   setCompletedMissionIds: (completedMissionIds) => {
-    set({ completedMissionIds })
+    set({ completedMissionIds: [...completedMissionIds] })
     persistProgress(get())
   },
   setSelectedVehicle: (selectedVehicle) => {
@@ -134,7 +140,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     persistProgress(get())
   },
   setSettings: (settings) => {
-    set({ settings })
+    set({ settings: { ...settings } })
     persistProgress(get())
   },
 }))
