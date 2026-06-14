@@ -1,0 +1,45 @@
+import { useMemo, useRef } from 'react'
+
+import { createFallbackStockholm } from '../geo/fallbackStockholm'
+import { useGameStore } from '../game/store'
+import FollowCamera from './FollowCamera'
+import Interior from './Interior'
+import Interactions from './Interactions'
+import Player from './Player'
+import type { SceneBody } from './runtime'
+import Vehicle from './Vehicle'
+import WorldGeometry from './WorldGeometry'
+
+export default function GameplayBubble() {
+  const origin = useGameStore((state) => state.origin)
+  const mode = useGameStore((state) => state.mode)
+  const worldFeatures = useGameStore((state) => state.worldFeatures)
+  const vehicleRef = useRef<SceneBody | null>(null)
+  const playerRef = useRef<SceneBody | null>(null)
+  const streamed =
+    worldFeatures.roads.length >= 8 && worldFeatures.buildings.length >= 12
+  const features = useMemo(
+    () => (streamed ? worldFeatures : createFallbackStockholm(origin)),
+    [origin, streamed, worldFeatures],
+  )
+
+  return (
+    <group>
+      {mode === 'interior' ? (
+        <Interior playerRef={playerRef} />
+      ) : (
+        <>
+          <WorldGeometry
+            origin={origin}
+            roads={features.roads}
+            buildings={features.buildings}
+          />
+          <Vehicle bodyRef={vehicleRef} playerRef={playerRef} />
+          <Interactions playerRef={playerRef} />
+        </>
+      )}
+      <Player bodyRef={playerRef} />
+      <FollowCamera vehicleRef={vehicleRef} playerRef={playerRef} />
+    </group>
+  )
+}

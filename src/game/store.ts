@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import type { GeoPoint } from '../geo/coordinates'
 import type { WorldFeatures } from '../geo/features'
 import { DEFAULT_SAVE, serializeSave } from './persistence'
-import type { PlayerMode, SaveData, UpgradeLevels } from './types'
+import type { InteriorKind, PlayerMode, SaveData, UpgradeLevels } from './types'
 
 export const SAVE_STORAGE_KEY = 'stockholm-drive-save'
 
@@ -25,6 +25,8 @@ type ProgressState = Pick<
 export type GameState = ProgressState & {
   origin: GeoPoint
   mode: PlayerMode
+  interiorKind: InteriorKind | null
+  returnPosition: { x: number; z: number } | null
   worldFeatures: WorldFeatures
   speed: number
   durability: number
@@ -35,6 +37,11 @@ export type GameState = ProgressState & {
   setOrigin: (origin: GeoPoint) => void
   setLocation: (location: GeoPoint) => void
   setMode: (mode: PlayerMode) => void
+  enterInterior: (
+    interiorKind: InteriorKind,
+    returnPosition: { x: number; z: number },
+  ) => void
+  exitInterior: () => void
   setWorldFeatures: (worldFeatures: WorldFeatures) => void
   setSpeed: (speed: number) => void
   setDurability: (durability: number) => void
@@ -85,6 +92,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
   ...cloneProgressDefaults(),
   origin: { ...DEFAULT_SAVE.location },
   mode: 'driving',
+  interiorKind: null,
+  returnPosition: null,
   worldFeatures: { roads: [], buildings: [] },
   speed: 0,
   durability: 100,
@@ -103,6 +112,20 @@ export const useGameStore = create<GameState>()((set, get) => ({
     persistProgress(get())
   },
   setMode: (mode) => set({ mode }),
+  enterInterior: (interiorKind, returnPosition) =>
+    set({
+      mode: 'interior',
+      interiorKind,
+      returnPosition: { ...returnPosition },
+      prompt: null,
+    }),
+  exitInterior: () =>
+    set({
+      mode: 'walking',
+      interiorKind: null,
+      returnPosition: null,
+      prompt: null,
+    }),
   setWorldFeatures: (worldFeatures) =>
     set({
       worldFeatures: {
