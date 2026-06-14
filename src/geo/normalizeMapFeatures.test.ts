@@ -292,4 +292,56 @@ describe('normalizeMapFeatures', () => {
       },
     ])
   })
+
+  it('rejects unclosed Polygon and MultiPolygon exterior rings', () => {
+    const closedRing = [
+      [18, 59],
+      [18.001, 59],
+      [18.001, 59.001],
+      [18, 59],
+    ]
+    const unclosedRing = [
+      [18.01, 59.01],
+      [18.011, 59.01],
+      [18.011, 59.011],
+    ]
+    const result = normalizeMapFeatures(
+      [
+        {
+          id: 'unclosed-polygon',
+          geometry: {
+            type: 'Polygon',
+            coordinates: [unclosedRing],
+          },
+          properties: {},
+        },
+        {
+          id: 'closed-polygon',
+          geometry: {
+            type: 'Polygon',
+            coordinates: [closedRing],
+          },
+          properties: {},
+        },
+        {
+          id: 'mixed-multipolygon',
+          geometry: {
+            type: 'MultiPolygon',
+            coordinates: [[unclosedRing], [closedRing]],
+          },
+          properties: {},
+        },
+      ],
+      [],
+    )
+
+    expect(result.buildings.map(({ id }) => id)).toEqual([
+      'closed-polygon',
+      'mixed-multipolygon:1',
+    ])
+    expect(result.buildings[0]?.footprint.at(-1)).toEqual({
+      lng: 18,
+      lat: 59,
+    })
+  })
 })

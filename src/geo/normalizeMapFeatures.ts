@@ -53,6 +53,19 @@ function toPoints(coordinates: unknown): GeoPoint[] {
     )
 }
 
+function isClosedRing(coordinates: unknown): boolean {
+  if (!Array.isArray(coordinates)) return false
+
+  const first = coordinates[0]
+  const last = coordinates.at(-1)
+  return (
+    isCoordinate(first) &&
+    isCoordinate(last) &&
+    first[0] === last[0] &&
+    first[1] === last[1]
+  )
+}
+
 function distinctPointCount(points: GeoPoint[]): number {
   return new Set(points.map(({ lng, lat }) => `${lng},${lat}`)).size
 }
@@ -137,6 +150,8 @@ export function normalizeMapFeatures(
   for (const feature of buildingFeatures) {
     const parts = polygonParts(feature)
     parts.forEach((coordinates, index) => {
+      if (!isClosedRing(coordinates)) return
+
       const footprint = toPoints(coordinates)
       if (distinctPointCount(footprint) < 3 || !hasNonzeroArea(footprint)) {
         return
