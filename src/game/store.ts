@@ -3,6 +3,12 @@ import { create } from 'zustand'
 import type { GeoPoint } from '../geo/coordinates'
 import type { WorldFeatures } from '../geo/features'
 import { DEFAULT_SAVE, serializeSave } from './persistence'
+import {
+  advanceMission,
+  createMission,
+  type Mission,
+  type MissionType,
+} from './missions'
 import type { InteriorKind, PlayerMode, SaveData, UpgradeLevels } from './types'
 
 export const SAVE_STORAGE_KEY = 'stockholm-drive-save'
@@ -34,6 +40,7 @@ export type GameState = ProgressState & {
   connectionStatus: ConnectionStatus
   panels: PanelVisibility
   explorationOnly: boolean
+  activeMission: Mission | null
   setOrigin: (origin: GeoPoint) => void
   setLocation: (location: GeoPoint) => void
   setMode: (mode: PlayerMode) => void
@@ -49,6 +56,9 @@ export type GameState = ProgressState & {
   setConnectionStatus: (connectionStatus: ConnectionStatus) => void
   setPanelVisible: (panel: PanelKey, visible: boolean) => void
   setExplorationOnly: (explorationOnly: boolean) => void
+  acceptMission: (type: MissionType) => void
+  advanceActiveMission: () => void
+  cancelMission: () => void
   setMoney: (money: number) => void
   setUpgrades: (upgrades: UpgradeLevels) => void
   setCompletedMissionIds: (completedMissionIds: string[]) => void
@@ -106,6 +116,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     globe: false,
   },
   explorationOnly: false,
+  activeMission: null,
   setOrigin: (origin) => set({ origin: { ...origin } }),
   setLocation: (location) => {
     set({ location: { ...location } })
@@ -148,6 +159,36 @@ export const useGameStore = create<GameState>()((set, get) => ({
       panels: { ...state.panels, [panel]: visible },
     })),
   setExplorationOnly: (explorationOnly) => set({ explorationOnly }),
+  acceptMission: (type) => {
+    const state = get()
+    if (state.explorationOnly) return
+    set({
+      activeMission: createMission(type, type === 'taxi' ? 900 : 650, state.location),
+      panels: { ...state.panels, missions: false },
+    })
+  },
+  advanceActiveMission: () => {
+    const state = get()
+    if (!state.activeMission) return
+    const action =
+      state.activeMission.stage === 'pickup' ? 'pickup' : 'destination'
+    const next = advanceMission(state.activeMission, action)
+    if (next === state.activeMission) return
+    if (next.stage === 'complete') {
+      const completedMissionIds = state.completedMissionIds.includes(next.id)
+        ? state.completedMissionIds
+        : [...state.completedMissionIds, next.id]
+      set({
+        activeMission: next,
+        money: state.money + next.reward,
+        completedMissionIds,
+      })
+      persistProgress(get())
+      return
+    }
+    set({ activeMission: next })
+  },
+  cancelMission: () => set({ activeMission: null }),
   setMoney: (money) => {
     set({ money })
     persistProgress(get())

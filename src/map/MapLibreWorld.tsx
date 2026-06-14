@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { Map } from 'maplibre-gl'
+import { Map, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
 import type { WorldFeatures } from '../geo/features'
 import { normalizeMapFeatures } from '../geo/normalizeMapFeatures'
 import { useGameStore } from '../game/store'
+import { missionTarget } from '../game/missions'
 import { MAP_STYLE } from './mapStyle'
 
 function stableFeaturesKey(features: WorldFeatures): string {
@@ -22,6 +23,7 @@ export default function MapLibreWorld() {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
   const location = useGameStore((state) => state.location)
+  const activeMission = useGameStore((state) => state.activeMission)
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -81,11 +83,41 @@ export default function MapLibreWorld() {
     mapRef.current?.setCenter([location.lng, location.lat])
   }, [location.lat, location.lng])
 
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !activeMission || !map.isStyleLoaded()) return
+    const target = missionTarget(activeMission)
+    const coordinates = target
+      ? [
+          [location.lng, location.lat],
+          [target.lng, target.lat],
+        ]
+      : []
+    const data = {
+      type: 'Feature' as const,
+      properties: {},
+      geometry: { type: 'LineString' as const, coordinates },
+    }
+    const source = map.getSource('mission-route')
+    if (source) {
+      const routeSource = source as GeoJSONSource
+      routeSource.setData(data)
+      return
+    }
+    map.addSource('mission-route', { type: 'geojson', data })
+    map.addLayer({
+      id: 'mission-route',
+      type: 'line',
+      source: 'mission-route',
+      paint: { 'line-color': '#f59e0b', 'line-width': 5 },
+    })
+  }, [activeMission, location.lat, location.lng])
+
   return (
     <div
       ref={containerRef}
       className="minimap"
-      data-testid="maplibre-world"
+      data-testid="minimap"
     />
   )
 }

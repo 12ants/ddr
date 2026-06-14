@@ -5,6 +5,7 @@ import { useGameStore } from '../game/store'
 import FollowCamera from './FollowCamera'
 import Interior from './Interior'
 import Interactions from './Interactions'
+import MissionInteractions from './MissionInteractions'
 import Player from './Player'
 import type { SceneBody } from './runtime'
 import Vehicle from './Vehicle'
@@ -36,6 +37,7 @@ export default function GameplayBubble() {
           />
           <Vehicle bodyRef={vehicleRef} playerRef={playerRef} />
           <Interactions playerRef={playerRef} />
+          <MissionInteractions vehicleRef={vehicleRef} playerRef={playerRef} />
         </>
       )}
       <Player bodyRef={playerRef} />
