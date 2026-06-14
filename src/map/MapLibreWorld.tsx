@@ -24,6 +24,7 @@ export default function MapLibreWorld() {
   const mapRef = useRef<Map | null>(null)
   const location = useGameStore((state) => state.location)
   const activeMission = useGameStore((state) => state.activeMission)
+  const mapRetryRevision = useGameStore((state) => state.mapRetryRevision)
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -52,7 +53,10 @@ export default function MapLibreWorld() {
         const featuresKey = stableFeaturesKey(worldFeatures)
         const state = useGameStore.getState()
 
-        if (featuresKey !== lastFeaturesKey) {
+        if (
+          featuresKey !== lastFeaturesKey &&
+          (worldFeatures.roads.length > 0 || worldFeatures.buildings.length > 0)
+        ) {
           lastFeaturesKey = featuresKey
           state.setWorldFeatures(worldFeatures)
         }
@@ -112,6 +116,14 @@ export default function MapLibreWorld() {
       paint: { 'line-color': '#f59e0b', 'line-width': 5 },
     })
   }, [activeMission, location.lat, location.lng])
+
+  useEffect(() => {
+    if (mapRetryRevision === 0) return
+    const map = mapRef.current
+    if (!map) return
+    map.setCenter([location.lng, location.lat])
+    map.triggerRepaint()
+  }, [location.lat, location.lng, mapRetryRevision])
 
   return (
     <div

@@ -4,6 +4,7 @@ import { RigidBody } from '@react-three/rapier'
 import * as THREE from 'three'
 import type { RoadFeature, BuildingFeature } from '../geo/features'
 import { geoToLocal, type GeoPoint } from '../geo/coordinates'
+import { useGameStore } from '../game/store'
 
 function toLocal(points: GeoPoint[], origin: GeoPoint): THREE.Vector3[] {
   return points.map((point) => {
@@ -123,6 +124,18 @@ export type WorldGeometryProps = {
 
 export default function WorldGeometry({ origin, roads, buildings }: WorldGeometryProps) {
   const groundSize = 600
+  const qualityTier = useGameStore((state) => state.qualityTier)
+  const visibleBuildings = useMemo(
+    () =>
+      qualityTier === 'high'
+        ? buildings
+        : buildings.filter((building) => {
+            const local = toLocal(building.footprint, origin)
+            const bbox = computeBBox(local)
+            return Math.hypot(bbox.centerX, bbox.centerZ) <= 220
+          }),
+    [buildings, origin, qualityTier],
+  )
 
   return (
     <group>
@@ -133,7 +146,7 @@ export default function WorldGeometry({ origin, roads, buildings }: WorldGeometr
       {roads.map((road) => (
         <RoadStrip key={road.id} road={road} origin={origin} />
       ))}
-      {buildings.map((building) => (
+      {visibleBuildings.map((building) => (
         <BuildingMesh key={building.id} building={building} origin={origin} />
       ))}
     </group>

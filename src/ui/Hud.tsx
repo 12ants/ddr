@@ -27,7 +27,10 @@ export default function Hud() {
       </div>
       {state.prompt && <div className="prompt">{state.prompt}</div>}
       {state.connectionStatus === 'offline' && (
-        <div className="warning">Map connection offline · fallback district active</div>
+        <div className="warning">
+          Map connection offline · fallback district active
+          <button type="button" onClick={state.retryMap}>Retry map</button>
+        </div>
       )}
       <div className="hud__controls">WASD drive/walk · Space handbrake · E interact · F mission</div>
       <nav className="hud__nav" aria-label="Game panels">

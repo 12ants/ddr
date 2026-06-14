@@ -7,6 +7,7 @@ import Interior from './Interior'
 import Interactions from './Interactions'
 import MissionInteractions from './MissionInteractions'
 import Player from './Player'
+import RecenterController from './RecenterController'
 import type { SceneBody } from './runtime'
 import Vehicle from './Vehicle'
 import WorldGeometry from './WorldGeometry'
@@ -42,6 +43,7 @@ export default function GameplayBubble() {
       )}
       <Player bodyRef={playerRef} />
       <FollowCamera vehicleRef={vehicleRef} playerRef={playerRef} />
+      <RecenterController vehicleRef={vehicleRef} playerRef={playerRef} />
     </group>
   )
 }

@@ -26,6 +26,7 @@ import { getVehicleStats } from './upgrades'
 export const SAVE_STORAGE_KEY = 'stockholm-drive-save'
 
 export type ConnectionStatus = 'connecting' | 'online' | 'offline'
+export type QualityTier = 'low' | 'high'
 export type PanelKey = 'missions' | 'garage' | 'settings' | 'globe'
 
 export type PanelVisibility = Record<PanelKey, boolean>
@@ -54,6 +55,8 @@ export type GameState = ProgressState & {
   explorationOnly: boolean
   activeMission: Mission | null
   travelRevision: number
+  mapRetryRevision: number
+  qualityTier: QualityTier
   setOrigin: (origin: GeoPoint) => void
   setLocation: (location: GeoPoint) => void
   setMode: (mode: PlayerMode) => void
@@ -76,6 +79,8 @@ export type GameState = ProgressState & {
   purchaseUpgrade: (key: UpgradeKey) => boolean
   repairVehicle: () => boolean
   fastTravel: (destination: Destination) => boolean
+  retryMap: () => void
+  setQualityTier: (qualityTier: QualityTier) => void
   setMoney: (money: number) => void
   setUpgrades: (upgrades: UpgradeLevels) => void
   setCompletedMissionIds: (completedMissionIds: string[]) => void
@@ -135,6 +140,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
   explorationOnly: false,
   activeMission: null,
   travelRevision: 0,
+  mapRetryRevision: 0,
+  qualityTier: 'high',
   setOrigin: (origin) => set({ origin: { ...origin } }),
   setLocation: (location) => {
     set({ location: { ...location } })
@@ -266,6 +273,12 @@ export const useGameStore = create<GameState>()((set, get) => ({
     persistProgress(get())
     return true
   },
+  retryMap: () =>
+    set((state) => ({
+      connectionStatus: 'connecting',
+      mapRetryRevision: state.mapRetryRevision + 1,
+    })),
+  setQualityTier: (qualityTier) => set({ qualityTier }),
   setMoney: (money) => {
     set({ money })
     persistProgress(get())
