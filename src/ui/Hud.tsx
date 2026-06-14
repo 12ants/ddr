@@ -35,6 +35,10 @@ export default function Hud() {
           <button
             key={panel}
             type="button"
+            disabled={
+              panel === 'garage' &&
+              !(state.mode === 'interior' && state.interiorKind === 'garage')
+            }
             onClick={() => state.setPanelVisible(panel, !state.panels[panel])}
           >
             {label}

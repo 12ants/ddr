@@ -6,6 +6,7 @@ import { useGameStore } from '../game/store'
 import type { SceneBody } from './runtime'
 
 const EXIT_POSITION = { x: 0, z: 4 }
+const COUNTER_POSITION = { x: 0, z: -4 }
 
 export default function Interior({
   playerRef,
@@ -25,9 +26,22 @@ export default function Interior({
     if (!player) return
     const nearExit =
       Math.hypot(player.x - EXIT_POSITION.x, player.z - EXIT_POSITION.z) <= 2
+    const nearCounter =
+      Math.hypot(player.x - COUNTER_POSITION.x, player.z - COUNTER_POSITION.z) <=
+      2
     const state = useGameStore.getState()
-    state.setPrompt(nearExit ? 'Press E to exit building' : null)
-    if (nearExit && controls.interact && !pressed.current) {
+    state.setPrompt(
+      nearExit
+        ? 'Press E to exit building'
+        : nearCounter
+          ? interiorKind === 'garage'
+            ? 'Press E to open garage upgrades'
+            : interiorKind === 'shop'
+              ? 'Press E to repair vehicle · 100 kr'
+              : 'Press E to complete destination interaction'
+          : null,
+    )
+    if (controls.interact && !pressed.current && nearExit) {
       pressed.current = true
       const returnPosition = state.returnPosition
       state.exitInterior()
@@ -37,6 +51,11 @@ export default function Interior({
           true,
         )
       }
+    } else if (controls.interact && !pressed.current && nearCounter) {
+      pressed.current = true
+      if (interiorKind === 'garage') state.setPanelVisible('garage', true)
+      if (interiorKind === 'shop') state.repairVehicle()
+      if (interiorKind === 'destination') state.advanceActiveMission()
     }
     if (!controls.interact) pressed.current = false
   })

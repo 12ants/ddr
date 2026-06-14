@@ -2,14 +2,22 @@ import { create } from 'zustand'
 
 import type { GeoPoint } from '../geo/coordinates'
 import type { WorldFeatures } from '../geo/features'
-import { DEFAULT_SAVE, serializeSave } from './persistence'
+import { DEFAULT_SAVE, parseSave, serializeSave } from './persistence'
+import { purchaseUpgrade as calculatePurchase } from './economy'
 import {
   advanceMission,
   createMission,
   type Mission,
   type MissionType,
 } from './missions'
-import type { InteriorKind, PlayerMode, SaveData, UpgradeLevels } from './types'
+import type {
+  InteriorKind,
+  PlayerMode,
+  SaveData,
+  UpgradeKey,
+  UpgradeLevels,
+} from './types'
+import { getVehicleStats } from './upgrades'
 
 export const SAVE_STORAGE_KEY = 'stockholm-drive-save'
 
@@ -59,6 +67,9 @@ export type GameState = ProgressState & {
   acceptMission: (type: MissionType) => void
   advanceActiveMission: () => void
   cancelMission: () => void
+  hydrateProgress: () => void
+  purchaseUpgrade: (key: UpgradeKey) => boolean
+  repairVehicle: () => boolean
   setMoney: (money: number) => void
   setUpgrades: (upgrades: UpgradeLevels) => void
   setCompletedMissionIds: (completedMissionIds: string[]) => void
@@ -189,6 +200,46 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({ activeMission: next })
   },
   cancelMission: () => set({ activeMission: null }),
+  hydrateProgress: () => {
+    try {
+      const saved = parseSave(globalThis.localStorage?.getItem(SAVE_STORAGE_KEY) ?? null)
+      set({
+        money: saved.money,
+        upgrades: { ...saved.upgrades },
+        location: { ...saved.location },
+        origin: { ...saved.location },
+        completedMissionIds: [...saved.completedMissionIds],
+        selectedVehicle: saved.selectedVehicle,
+        settings: { ...saved.settings },
+        durability: getVehicleStats(saved.upgrades).maxDurability,
+      })
+    } catch {
+      // A blocked storage API must not prevent play.
+    }
+  },
+  purchaseUpgrade: (key) => {
+    const state = get()
+    const result = calculatePurchase(state.money, state.upgrades, key)
+    if (!result.ok) return false
+    set({
+      money: result.money,
+      upgrades: { ...result.upgrades },
+      durability:
+        key === 'durability'
+          ? getVehicleStats(result.upgrades).maxDurability
+          : state.durability,
+    })
+    persistProgress(get())
+    return true
+  },
+  repairVehicle: () => {
+    const state = get()
+    const maxDurability = getVehicleStats(state.upgrades).maxDurability
+    if (state.money < 100 || state.durability >= maxDurability) return false
+    set({ money: state.money - 100, durability: maxDurability })
+    persistProgress(get())
+    return true
+  },
   setMoney: (money) => {
     set({ money })
     persistProgress(get())

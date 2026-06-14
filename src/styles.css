@@ -72,6 +72,11 @@ button:hover {
   background: rgb(30 41 59 / 92%);
 }
 
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .hud {
   position: absolute;
   z-index: 4;
@@ -146,4 +151,28 @@ button:hover {
 
 .panel__close {
   justify-self: end;
+}
+
+.panel label,
+.upgrade,
+.upgrade > div {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.upgrade {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+  padding-top: 0.75rem;
+}
+
+.upgrade span {
+  color: #b7c2ce;
+  font-size: 0.85rem;
+}
+
+select,
+input {
+  width: 100%;
 }
