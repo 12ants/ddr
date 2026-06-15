@@ -57,7 +57,7 @@ test('leaves the car, enters a building, returns outside, and re-enters the car'
 test('fast travels to an exploration destination', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Globe' }).click()
-  await page.getByRole('button', { name: 'New York' }).click()
+  await page.getByRole('button', { name: 'Travel to New York' }).click()
   await expect
     .poll(() => page.evaluate(() => window.__game.getState().explorationOnly))
     .toBe(true)
