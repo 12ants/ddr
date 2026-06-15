@@ -5,6 +5,11 @@ import * as THREE from 'three'
 import type { RoadFeature, BuildingFeature } from '../geo/features'
 import { geoToLocal, type GeoPoint } from '../geo/coordinates'
 import { useGameStore } from '../game/store'
+import {
+  createBuildingDetails,
+  type BuildingDetails,
+} from './buildingDetails'
+import DetailInstances from './DetailInstances'
 import { roadYaw } from './geometry'
 
 function toLocal(points: GeoPoint[], origin: GeoPoint): THREE.Vector3[] {
@@ -14,7 +19,7 @@ function toLocal(points: GeoPoint[], origin: GeoPoint): THREE.Vector3[] {
   })
 }
 
-function computeBBox(points: THREE.Vector3[]): {
+type BoundingBox = {
   minX: number
   maxX: number
   minZ: number
@@ -23,7 +28,9 @@ function computeBBox(points: THREE.Vector3[]): {
   centerZ: number
   width: number
   depth: number
-} {
+}
+
+function computeBBox(points: THREE.Vector3[]): BoundingBox {
   let minX = Infinity
   let maxX = -Infinity
   let minZ = Infinity
@@ -50,12 +57,6 @@ function computeBBox(points: THREE.Vector3[]): {
 
 const GROUND_COLOR = '#d6dfe8'
 const ROAD_COLOR = '#6d6f72'
-const BUILDING_COLORS = ['#e8d5b7', '#f0e6d3', '#d9cfc1', '#c9bfb1']
-
-function buildingColor(height: number): string {
-  const index = Math.floor((height - 9) / 3) % BUILDING_COLORS.length
-  return BUILDING_COLORS[Math.abs(index)]
-}
 
 function RoadStrip({ road, origin }: { road: RoadFeature; origin: GeoPoint }) {
   const localPath = useMemo(() => toLocal(road.path, origin), [road.path, origin])
@@ -98,10 +99,15 @@ function RoadStrip({ road, origin }: { road: RoadFeature; origin: GeoPoint }) {
   )
 }
 
-function BuildingMesh({ building, origin }: { building: BuildingFeature; origin: GeoPoint }) {
-  const localFootprint = useMemo(() => toLocal(building.footprint, origin), [building.footprint, origin])
-  const bbox = useMemo(() => computeBBox(localFootprint), [localFootprint])
-
+function BuildingMesh({
+  building,
+  bbox,
+  wallColor,
+}: {
+  building: BuildingFeature
+  bbox: BoundingBox
+  wallColor: string
+}) {
   return (
     <group position={[bbox.centerX, building.height / 2, bbox.centerZ]}>
       <RigidBody type="fixed" colliders="cuboid">
@@ -110,7 +116,7 @@ function BuildingMesh({ building, origin }: { building: BuildingFeature; origin:
           castShadow
           receiveShadow
         >
-          <meshStandardMaterial color={buildingColor(building.height)} />
+          <meshStandardMaterial color={wallColor} roughness={0.8} />
         </Box>
       </RigidBody>
     </group>
@@ -137,6 +143,41 @@ export default function WorldGeometry({ origin, roads, buildings }: WorldGeometr
           }),
     [buildings, origin, qualityTier],
   )
+  const renderedBuildings = useMemo(
+    () =>
+      visibleBuildings.map((building) => {
+        const bbox = computeBBox(toLocal(building.footprint, origin))
+        const details = createBuildingDetails({
+          id: building.id,
+          centerX: bbox.centerX,
+          centerZ: bbox.centerZ,
+          width: bbox.width,
+          depth: bbox.depth,
+          height: building.height,
+          detailLevel: qualityTier === 'high' ? 'full' : 'reduced',
+        })
+        return { building, bbox, details }
+      }),
+    [origin, qualityTier, visibleBuildings],
+  )
+  const facadeInstances = useMemo(
+    () =>
+      renderedBuildings.reduce<{
+        windows: BuildingDetails['windows']
+        doors: NonNullable<BuildingDetails['door']>[]
+        roofs: NonNullable<BuildingDetails['roof']>[]
+      }>(
+        (instances, rendered) => {
+          instances.windows.push(...rendered.details.windows)
+          if (rendered.details.door) instances.doors.push(rendered.details.door)
+          instances.doors.push(...rendered.details.doorAccents)
+          if (rendered.details.roof) instances.roofs.push(rendered.details.roof)
+          return instances
+        },
+        { windows: [], doors: [], roofs: [] },
+      ),
+    [renderedBuildings],
+  )
 
   return (
     <group>
@@ -150,9 +191,17 @@ export default function WorldGeometry({ origin, roads, buildings }: WorldGeometr
       {roads.map((road) => (
         <RoadStrip key={road.id} road={road} origin={origin} />
       ))}
-      {visibleBuildings.map((building) => (
-        <BuildingMesh key={building.id} building={building} origin={origin} />
+      {renderedBuildings.map(({ building, bbox, details }) => (
+        <BuildingMesh
+          key={building.id}
+          building={building}
+          bbox={bbox}
+          wallColor={details.wallColor}
+        />
       ))}
+      <DetailInstances instances={facadeInstances.windows} unlit />
+      <DetailInstances instances={facadeInstances.doors} castShadow />
+      <DetailInstances instances={facadeInstances.roofs} castShadow />
     </group>
   )
 }
