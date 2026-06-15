@@ -19,9 +19,15 @@ export default function GlobePanel() {
       center: [18.0686, 35],
       zoom: 0.8,
     })
-    map.setProjection({ type: 'globe' })
+    const applyGlobeProjection = () => {
+      if (map.isStyleLoaded()) map.setProjection({ type: 'globe' })
+    }
+    map.on('load', applyGlobeProjection)
     map.keyboard.disable()
-    return () => map.remove()
+    return () => {
+      map.off('load', applyGlobeProjection)
+      map.remove()
+    }
   }, [visible])
 
   if (!visible) return null

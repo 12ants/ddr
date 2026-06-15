@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import { createFallbackStockholm } from '../geo/fallbackStockholm'
 import { useGameStore } from '../game/store'
@@ -24,6 +24,12 @@ export default function GameplayBubble() {
     () => (streamed ? worldFeatures : createFallbackStockholm(origin)),
     [origin, streamed, worldFeatures],
   )
+
+  useEffect(() => {
+    if (!streamed && worldFeatures.roads.length === 0) {
+      useGameStore.getState().setWorldFeatures(features)
+    }
+  }, [features, streamed, worldFeatures.roads.length])
 
   return (
     <group>
