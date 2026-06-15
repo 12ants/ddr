@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import * as THREE from 'three'
@@ -28,6 +28,11 @@ export default function Vehicle({
   const upgrades = useGameStore((state) => state.upgrades)
   const durability = useGameStore((state) => state.durability)
   const { maxSpeed, acceleration, steeringGrip } = getVehicleStats(upgrades)
+
+  useEffect(() => {
+    useGameStore.getState().setVehicleRef(bodyRef.current)
+    return () => useGameStore.getState().setVehicleRef(null)
+  }, [bodyRef])
 
   useFrame(({ clock }, delta) => {
     const body = bodyRef.current
@@ -90,6 +95,7 @@ export default function Vehicle({
     }
 
     const vehiclePosition = body.translation()
+    state.setVehiclePosition(vehiclePosition)
     const playerPosition = playerRef.current?.translation()
     const playerDistance = playerPosition
       ? Math.hypot(
@@ -147,14 +153,22 @@ export default function Vehicle({
       linearDamping={0.15}
       angularDamping={1}
       enabledRotations={[false, true, false]}
-      onCollisionEnter={() => {
+      onCollisionEnter={(event) => {
         const now = performance.now()
-        const speed = useGameStore.getState().speed
-        if (speed <= 8 || now - lastDamageAt.current < DAMAGE_COOLDOWN_MS) return
+        const velocity = bodyRef.current?.linvel() ?? { x: 0, y: 0, z: 0 }
+        const otherVelocity = event.other.rigidBody?.linvel() ?? { x: 0, y: 0, z: 0 }
+        const impactSpeed = Math.hypot(
+          velocity.x - otherVelocity.x,
+          velocity.y - otherVelocity.y,
+          velocity.z - otherVelocity.z,
+        )
+        if (impactSpeed <= 8 || now - lastDamageAt.current < DAMAGE_COOLDOWN_MS) return
         lastDamageAt.current = now
         useGameStore
           .getState()
-          .setDurability(Math.max(0, durability - Math.round((speed - 8) * 2)))
+          .setDurability(
+            Math.max(0, durability - Math.round((impactSpeed - 8) * 2)),
+          )
       }}
     >
       <CuboidCollider args={[0.9, 0.45, 1.8]} />
@@ -167,6 +181,18 @@ export default function Vehicle({
           <boxGeometry args={[1.45, 0.7, 1.75]} />
           <meshStandardMaterial color="#b9d9e7" metalness={0.2} roughness={0.2} />
         </mesh>
+        {[-0.55, 0.55].map((x) => (
+          <mesh key={`headlight-${x}`} position={[x, 0.05, -1.82]}>
+            <boxGeometry args={[0.3, 0.18, 0.08]} />
+            <meshStandardMaterial color="#fff7cc" emissive="#fff7cc" />
+          </mesh>
+        ))}
+        {[-0.55, 0.55].map((x) => (
+          <mesh key={`taillight-${x}`} position={[x, 0.05, 1.82]}>
+            <boxGeometry args={[0.3, 0.18, 0.08]} />
+            <meshStandardMaterial color="#ef4444" emissive="#7f1d1d" />
+          </mesh>
+        ))}
         {[
           [-1, -0.35, -1.15],
           [1, -0.35, -1.15],

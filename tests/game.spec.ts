@@ -9,6 +9,9 @@ test('loads a playable Stockholm scene without a private token', async ({ page }
       page.evaluate(() => window.__game.getState().worldFeatures.roads.length),
     )
     .toBeGreaterThan(0)
+  await expect
+    .poll(() => page.evaluate(() => window.__game.getState().vehiclePosition.y))
+    .toBeGreaterThan(-2)
 })
 
 test('completes a delivery and persists a garage upgrade', async ({ page }) => {

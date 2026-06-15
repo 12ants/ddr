@@ -40,6 +40,8 @@ export function installGameDebug(): void {
         mode: 'driving',
         interiorKind: null,
         returnPosition: null,
+        worldFeatures: { roads: [], buildings: [] },
+        vehiclePosition: { x: 0, y: 1, z: 0 },
         travelRevision: state.travelRevision + 1,
       }))
     },

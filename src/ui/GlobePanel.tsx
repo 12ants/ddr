@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Map } from 'maplibre-gl'
+import { Map, Marker } from 'maplibre-gl'
 
 import { DESTINATIONS } from '../game/destinations'
 import { useGameStore } from '../game/store'
@@ -24,11 +24,23 @@ export default function GlobePanel() {
     }
     map.on('load', applyGlobeProjection)
     map.keyboard.disable()
+    const markers = DESTINATIONS.map((destination) => {
+      const element = document.createElement('button')
+      element.className = 'globe-marker'
+      element.type = 'button'
+      element.ariaLabel = `Travel to ${destination.name}`
+      element.title = destination.name
+      element.addEventListener('click', () => fastTravel(destination))
+      return new Marker({ element })
+        .setLngLat([destination.location.lng, destination.location.lat])
+        .addTo(map)
+    })
     return () => {
       map.off('load', applyGlobeProjection)
+      markers.forEach((marker) => marker.remove())
       map.remove()
     }
-  }, [visible])
+  }, [fastTravel, visible])
 
   if (!visible) return null
   return (

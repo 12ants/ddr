@@ -5,6 +5,7 @@ import type { WorldFeatures } from '../geo/features'
 import { DEFAULT_SAVE, parseSave, serializeSave } from './persistence'
 import { purchaseUpgrade as calculatePurchase } from './economy'
 import {
+  isStockholmLocation,
   isValidDestination,
   type Destination,
 } from './destinations'
@@ -57,6 +58,8 @@ export type GameState = ProgressState & {
   travelRevision: number
   mapRetryRevision: number
   qualityTier: QualityTier
+  vehiclePosition: { x: number; y: number; z: number }
+  vehicleRef: unknown | null
   setOrigin: (origin: GeoPoint) => void
   setLocation: (location: GeoPoint) => void
   setMode: (mode: PlayerMode) => void
@@ -81,6 +84,8 @@ export type GameState = ProgressState & {
   fastTravel: (destination: Destination) => boolean
   retryMap: () => void
   setQualityTier: (qualityTier: QualityTier) => void
+  setVehiclePosition: (vehiclePosition: { x: number; y: number; z: number }) => void
+  setVehicleRef: (vehicleRef: unknown | null) => void
   setMoney: (money: number) => void
   setUpgrades: (upgrades: UpgradeLevels) => void
   setCompletedMissionIds: (completedMissionIds: string[]) => void
@@ -142,7 +147,10 @@ export const useGameStore = create<GameState>()((set, get) => ({
   travelRevision: 0,
   mapRetryRevision: 0,
   qualityTier: 'high',
-  setOrigin: (origin) => set({ origin: { ...origin } }),
+  vehiclePosition: { x: 0, y: 1, z: 0 },
+  vehicleRef: null,
+  setOrigin: (origin) =>
+    set({ origin: { ...origin }, worldFeatures: { roads: [], buildings: [] } }),
   setLocation: (location) => {
     set({ location: { ...location } })
     persistProgress(get())
@@ -222,6 +230,9 @@ export const useGameStore = create<GameState>()((set, get) => ({
         upgrades: { ...saved.upgrades },
         location: { ...saved.location },
         origin: { ...saved.location },
+        worldFeatures: { roads: [], buildings: [] },
+        explorationOnly: !isStockholmLocation(saved.location),
+        travelRevision: get().travelRevision + 1,
         completedMissionIds: [...saved.completedMissionIds],
         selectedVehicle: saved.selectedVehicle,
         settings: { ...saved.settings },
@@ -267,6 +278,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
       explorationOnly: destination.id !== 'stockholm',
       prompt: null,
       speed: 0,
+      worldFeatures: { roads: [], buildings: [] },
+      vehiclePosition: { x: 0, y: 1, z: 0 },
       panels: { ...state.panels, globe: false, garage: false, missions: false },
       travelRevision: state.travelRevision + 1,
     }))
@@ -279,6 +292,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
       mapRetryRevision: state.mapRetryRevision + 1,
     })),
   setQualityTier: (qualityTier) => set({ qualityTier }),
+  setVehiclePosition: (vehiclePosition) => set({ vehiclePosition: { ...vehiclePosition } }),
+  setVehicleRef: (vehicleRef) => set({ vehicleRef }),
   setMoney: (money) => {
     set({ money })
     persistProgress(get())

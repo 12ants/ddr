@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import { Box, Cylinder } from '@react-three/drei'
-import { RigidBody } from '@react-three/rapier'
+import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import * as THREE from 'three'
 import type { RoadFeature, BuildingFeature } from '../geo/features'
 import { geoToLocal, type GeoPoint } from '../geo/coordinates'
 import { useGameStore } from '../game/store'
+import { roadYaw } from './geometry'
 
 function toLocal(points: GeoPoint[], origin: GeoPoint): THREE.Vector3[] {
   return points.map((point) => {
@@ -69,7 +70,7 @@ function RoadStrip({ road, origin }: { road: RoadFeature; origin: GeoPoint }) {
       const dz = end.z - start.z
       const length = Math.sqrt(dx * dx + dz * dz)
       if (length < 0.001) continue
-      const angle = Math.atan2(dx, dz)
+      const angle = roadYaw(dx, dz)
       result.push({
         position: [midX, 0.05, midZ],
         rotation: [0, angle, 0],
@@ -143,6 +144,9 @@ export default function WorldGeometry({ origin, roads, buildings }: WorldGeometr
         <planeGeometry args={[groundSize, groundSize]} />
         <meshStandardMaterial color={GROUND_COLOR} />
       </mesh>
+      <RigidBody type="fixed" colliders={false}>
+        <CuboidCollider args={[groundSize / 2, 0.1, groundSize / 2]} position={[0, -0.15, 0]} />
+      </RigidBody>
       {roads.map((road) => (
         <RoadStrip key={road.id} road={road} origin={origin} />
       ))}

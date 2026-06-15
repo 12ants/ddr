@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 
 import { useControls } from '../game/controls'
 import { useGameStore } from '../game/store'
+import { getVehicleStats } from '../game/upgrades'
 import type { SceneBody } from './runtime'
 
 const EXIT_POSITION = { x: 0, z: 4 }
@@ -30,6 +31,13 @@ export default function Interior({
       Math.hypot(player.x - COUNTER_POSITION.x, player.z - COUNTER_POSITION.z) <=
       2
     const state = useGameStore.getState()
+    const maxDurability = getVehicleStats(state.upgrades).maxDurability
+    const repairPrompt =
+      state.durability >= maxDurability
+        ? 'Vehicle already fully repaired'
+        : state.money < 100
+          ? 'Repair unavailable · need 100 kr'
+          : 'Press E to repair vehicle · 100 kr'
     state.setPrompt(
       nearExit
         ? 'Press E to exit building'
@@ -37,7 +45,7 @@ export default function Interior({
           ? interiorKind === 'garage'
             ? 'Press E to open garage upgrades'
             : interiorKind === 'shop'
-              ? 'Press E to repair vehicle · 100 kr'
+              ? repairPrompt
               : 'Press E to complete destination interaction'
           : null,
     )

@@ -44,3 +44,11 @@ export function isValidDestination(location: GeoPoint): boolean {
     location.lat <= MAX_MERCATOR_LATITUDE
   )
 }
+
+export function isStockholmLocation(location: GeoPoint): boolean {
+  const stockholm = DESTINATIONS[0]!.location
+  return (
+    Math.abs(location.lng - stockholm.lng) < 0.05 &&
+    Math.abs(location.lat - stockholm.lat) < 0.05
+  )
+}
